@@ -155,51 +155,6 @@ Gene annotation is restricted to each gene's MANE transcript when `--mane-summar
 
 Every optional annotation writes its column even when its resource is absent, filled with the `-` placeholder, so the table's column positions stay invariant. Every column of the final tables is described in [Columns of the annotated tables → SNV and INDEL tables](#snv-and-indel-tables).
 
-## Computation time
-
-The table below shows the computation time of the development version of PRCGAP v0.2.1 (the `devel` branch as of September 2026; not yet released) for one representative whole-genome sample, the GIAB cancer cell line HG008 (tumor HG008-T, pancreatic, with the matched normal HG008-N). The input was:
-
-| Sample | Platform | Coverage | Read N50 |
-|--------|----------|---------:|---------:|
-| Tumor HG008-T | HiFi (Revio) | 81x | 18.0 kb |
-| Tumor HG008-T | ONT ultra-long | 80x | 107 kb |
-| Normal HG008-N | HiFi | 36x | 16.9 kb |
-| Normal HG008-N | ONT | 42x | 25.8 kb |
-
-Coverage is the total bases divided by the mean haplotype length of the normal assembly (approximately 3.02 Gb). Both platforms were used for the tumor and the normal. DeepSomatic, Nanomonsv and methylation calling were run on both HiFi and ONT (`--mutation-seqtypes all`), and ClairS was not run. This is more work than the default configuration, which calls point mutations on HiFi only.
-
-The workflow ran on the SHIROKANE supercomputer (Human Genome Center, The University of Tokyo) with the Univa Grid Engine scheduler. Each rule ran as a separate cluster job with the default [per-rule resources](./Options.md#per-rule-resources) (1, 4 or 8 cores), with up to 32 cores in use at the same time. The haplotype-resolved normal assembly is an input of PRCGAP; de novo assembly is not part of the workflow and is not included in the times below.
-
-| Stage | Workflow step | Jobs | Longest job (h) | Job wall-clock total (h) | CPU time (h) | Peak memory (GB) |
-|-------|---------------|-----:|----------------:|-------------------------:|-------------:|-----------------:|
-| `annotation` | [§0](#_0-assembly-annotation) | 11 | 0.44 | 1.71 | 3.62 | 40.6 |
-| `bam_refiner` | [§1](#_1-bam-refiner) | 5 | 27.13 | 73.37 | 496.24 | 34.0 |
-| `methylation` | [§2](#_2-methylation) | 4 | 5.00 | 10.13 | 60.29 | 16.4 |
-| `copynumber` | [§3](#_3-copy-number) | 9 | 0.23 | 0.55 | 1.67 | 32.7 |
-| `nanomonsv` | [§4](#_4-nanomonsv-pipeline-sv-calling) | 10 | 2.37 | 4.04 | 22.14 | 47.0 |
-| `bwa_index` | [§4](#_4-nanomonsv-pipeline-sv-calling) | 1 | 1.32 | 1.32 | 1.24 | 6.8 |
-| `deepsomatic` | [§5](#_5-point-mutation-calling-deepsomatic) | 106 | 0.56 | 18.36 | 269.05 | 27.9 |
-| `deepsomatic_postprocess` | [§7](#_7-point-mutation-post-processing) | 12 | 0.28 | 0.55 | 2.36 | 5.3 |
-| `annotate_common` | [§8](#_8-sv-annotation-reclassification) | 1 | <0.01 | <0.01 | <0.01 | 6.6 |
-| `annotate_sv` | [§8](#_8-sv-annotation-reclassification) | 10 | 0.07 | 0.13 | 0.13 | 4.7 |
-| `annotate_mut` | [§9](#_9-snv-indel-annotation) | 22 | 0.07 | 0.37 | 0.23 | 6.6 |
-| **Total** | | 191 | 27.13 | 110.54 | 856.98 | 47.0 |
-
-The main run of 178 jobs finished in **37.6 h** end to end (wall-clock, without idle periods), and all 191 jobs used **857 CPU hours** in total.
-
-- **bam_refiner is the rate-limiting step.** The end-to-end time is set by bam_refiner on the tumor ONT data (27.1 h), followed by Nanomonsv and methylation calling on the ONT data. bam_refiner also dominated the CPU time (496 of 857 CPU hours). Its runtime grows with the input size: tumor ONT 27.1 h vs normal ONT 14.7 h, and tumor HiFi 21.0 h vs normal HiFi 9.9 h.
-- **DeepSomatic** was split into 50 chunks per platform (longest chunk 0.56 h) and used 269 CPU hours. With the default `--mutation-seqtypes primary` it runs on HiFi only and needs correspondingly less.
-- **Memory.** Peak memory stayed below the default per-rule memory for every rule. The largest value was 47.0 GB for `nanomonsv_get` (default 64 GB).
-- **Earlier invocation.** The 13 jobs for annotation of the normal assembly and k-mer counting for bam_refiner (2.3 h of job wall-clock in total) had been completed in an earlier invocation. They are included in the table and in the totals of jobs and CPU hours, but not in the 37.6 h.
-
-These values describe the current software. They are not the runtime of the version used for the [paper](./Introduction.md#configuration-used-in-the-paper), in which some steps, such as the copy-number analysis, were slower.
-
-For the chr20 test data set of [Example](./Example.md), the whole run takes roughly 1–2 hours on a cluster.
-
-### How these values were measured
-
-Wall-clock time per job was taken from the Snakemake benchmark files, since every rule has a `benchmark:` directive (`<output-dir>/benchmarks/`). CPU time and peak memory were taken from the scheduler accounting (`qreport`), because the benchmark files do not record CPU time and memory correctly for jobs running inside Singularity containers. Peak memory is the maximum virtual memory reported by the scheduler and is therefore an upper bound of the resident memory.
-
 ## Rule file map
 
 PRCGAP's Snakemake rules live under `PRCGAP/workflow/rules/`. The workflow is composed by importing modular rule files:
