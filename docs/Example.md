@@ -177,7 +177,7 @@ Point-mutation calling runs on HiFi only, because `--mutation-seqtypes` defaults
 bash run_HG008.sh
 ```
 
-On an HPC cluster (jobs submitted through a Snakemake profile) the full chr20 walkthrough takes roughly **1–2 hours** end-to-end, measured. Wall-clock time varies with scheduler queueing and the per-rule resources you allocate; a single workstation, where rules run sequentially rather than in parallel, will be slower. For the runtime of a whole-genome sample, see [Workflow → Computation time](./Workflow.md#computation-time).
+On an HPC cluster (jobs submitted through a Snakemake profile) the full chr20 walkthrough takes roughly **1–2 hours** end-to-end, measured. Wall-clock time varies with scheduler queueing and the per-rule resources you allocate; a single workstation, where rules run sequentially rather than in parallel, will be slower. For the runtime of a whole-genome sample, see [Introduction → Computation time](./Introduction.md#computation-time).
 
 ## 7. What a finished run produces
 

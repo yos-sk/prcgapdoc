@@ -263,7 +263,7 @@ The copy-number rules that were split out of a formerly monolithic `copynumber` 
 `clairs` / `deepsomatic` thread counts double as `--num_shards`, and each shard is a separate TensorFlow process. The memory defaults assume the scheduler **binds a job to its allocated cores**; without that binding the shards size themselves from the host's core count and need considerably more. Re-check before lowering either number.
 :::
 
-For the measured run time and peak memory of each step on a whole-genome sample, see [Workflow → Computation time](./Workflow.md#computation-time).
+For the measured run time and peak memory of each step on a whole-genome sample, see [Introduction → Computation time](./Introduction.md#computation-time).
 
 ## See also
 
